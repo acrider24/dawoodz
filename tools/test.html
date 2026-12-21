@@ -1,0 +1,1352 @@
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sky Lake Motors LLC — BHPH Deal Desk Calculator</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & HIGH-CONTRAST SLATE DEAL DESK THEME
+       Zero external dependencies, pure CSS + vanilla JS.
+       ========================================================================= */
+    :root {
+      --bg-canvas: #0b0f17;
+      --bg-surface: #121824;
+      --bg-surface-2: #182132;
+      --bg-input: #0d131d;
+      --border: #263248;
+      --border-strong: #3a4c6b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.14);
+      --good: #22c55e;
+      --good-dim: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-dim: rgba(245, 158, 11, 0.15);
+      --bad: #ef4444;
+      --bad-dim: rgba(239, 68, 68, 0.15);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Layout Container */
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 20px 48px;
+    }
+
+    /* Header */
+    .desk-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .brand-block h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.3vw, 1.65rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .brand-block .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      padding: 9px 14px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.06s ease;
+      min-height: 40px;
+    }
+
+    button:hover {
+      background: #223049;
+      border-color: var(--accent);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #061018;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: #5cc8fa;
+    }
+
+    button.ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text-secondary);
+    }
+
+    button.ghost:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background: var(--bg-surface-2);
+    }
+
+    /* Main 2-column Desk Grid */
+    .desk-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1060px) {
+      .desk-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Cards / Sections */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .card-meta {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--accent);
+      background: var(--accent-dim);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    /* Form Grid */
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .field-grid, .field-grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.span-2 {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .prefix, .suffix {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .prefix { left: 11px; }
+    .suffix { right: 11px; }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.94rem;
+      padding: 9px 11px;
+      min-height: 40px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"] {
+      font-family: var(--font-sans);
+    }
+
+    input.has-prefix { padding-left: 25px; }
+    input.has-suffix { padding-right: 30px; }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Segmented Preset Pills */
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .preset-btn {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 5px 9px;
+      min-height: 30px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .preset-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Toggle Switch */
+    .toggle-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .toggle-inline input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Guardrail Banners */
+    .guardrails {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .guardrails {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .badge-box {
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .badge-box.good {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: var(--good-dim);
+    }
+
+    .badge-box.warn {
+      border-color: rgba(245, 158, 11, 0.5);
+      background: var(--warn-dim);
+    }
+
+    .badge-box.bad {
+      border-color: rgba(239, 68, 68, 0.5);
+      background: var(--bad-dim);
+    }
+
+    .badge-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .badge-value {
+      font-family: var(--font-mono);
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .badge-sub {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    /* KPI Summary Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .kpi.highlight {
+      border-color: rgba(56, 189, 248, 0.5);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.12), rgba(24, 33, 50, 0.9));
+    }
+
+    .kpi-title {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-val {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 1.24rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .kpi-note {
+      margin-top: 2px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .text-good { color: var(--good); }
+    .text-warn { color: var(--warn); }
+    .text-bad { color: var(--bad); }
+
+    /* Scenario Comparison Strip */
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 780px) {
+      .scenario-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .scenario-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .scenario-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .scenario-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .scenario-row strong {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+    }
+
+    .scenario-card button {
+      margin-top: 4px;
+      min-height: 32px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+
+    /* Schedule Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      text-align: right;
+      border-bottom: 1px solid rgba(38, 50, 72, 0.7);
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child {
+      text-align: center;
+    }
+
+    th {
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+    }
+
+    tr.divider-row td {
+      text-align: center;
+      color: var(--text-muted);
+      background: rgba(24, 33, 50, 0.5);
+      font-style: italic;
+    }
+
+    /* Print Summary Mode */
+    .print-only-banner {
+      display: none;
+    }
+
+    body.summary-mode .input-col,
+    body.summary-mode .scenario-card-section,
+    body.summary-mode .no-summary {
+      display: none;
+    }
+
+    body.summary-mode .desk-grid {
+      grid-template-columns: 1fr;
+    }
+
+    @media print {
+      :root {
+        --bg-canvas: #ffffff;
+        --bg-surface: #ffffff;
+        --bg-surface-2: #f8fafc;
+        --bg-input: #ffffff;
+        --border: #cbd5e1;
+        --border-strong: #94a3b8;
+        --text-primary: #0f172a;
+        --text-secondary: #334155;
+        --text-muted: #475569;
+        --accent: #0369a1;
+        --accent-dim: #e0f2fe;
+        --good-dim: #dcfce7;
+        --warn-dim: #fef3c7;
+        --bad-dim: #fee2e2;
+      }
+
+      body {
+        background: #fff;
+        color: #0f172a;
+      }
+
+      .header-actions,
+      .preset-row,
+      .scenario-card button,
+      #toggleFullScheduleBtn {
+        display: none !important;
+      }
+
+      .card, .desk-header, .kpi, .badge-box, .scenario-card {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+
+      .print-only-banner {
+        display: block;
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+        margin-top: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. Header -->
+    <header class="desk-header">
+      <div class="brand-block">
+        <h1>Sky Lake Motors LLC</h1>
+        <div class="subtitle">BHPH Deal Desk Calculator</div>
+        <div class="print-only-banner" id="printVehicleMeta"></div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="ghost" id="resetBtn">Reset to Defaults</button>
+        <button type="button" id="summaryToggleBtn">Print / Summary View</button>
+        <button type="button" class="primary" id="printBtn">Print Desk Sheet</button>
+      </div>
+    </header>
+
+    <main class="desk-grid">
+      <!-- LEFT COLUMN: Deal Inputs -->
+      <div class="col-stack input-col">
+        <!-- 2. Vehicle & Acquisition Cost -->
+        <section class="card" aria-labelledby="acvHeading">
+          <div class="card-header">
+            <h2 class="card-title" id="acvHeading">Vehicle &amp; Acquisition Cost (ACV)</h2>
+            <span class="card-meta" id="allInAcvBadge">All-In ACV: $0</span>
+          </div>
+
+          <div class="field-grid">
+            <div class="field span-2">
+              <label for="vehicleLabel">Stock # / Vehicle Label (Optional)</label>
+              <input type="text" id="vehicleLabel" placeholder="e.g. STK-4092 · 2016 Nissan Altima SV" />
+            </div>
+
+            <div class="field">
+              <label for="hammerPrice">Hammer Price</label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="hammerPrice" class="has-prefix" min="0" step="50" value="3200" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="auctionFee">Auction Buy Fee</label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="auctionFee" class="has-prefix" min="0" step="25" value="425" />
+              </div>
+            </div>
+
+            <div class="field span-2">
+              <label for="transportFee">Transport Fee (Presets + Custom)</label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="transportFee" class="has-prefix" min="0" step="25" value="125" />
+              </div>
+              <div class="preset-row" role="group" aria-label="Transport fee presets">
+                <button type="button" class="preset-btn" data-transport="0">Self-Pickup $0</button>
+                <button type="button" class="preset-btn active" data-transport="125">I-4 Corridor $125</button>
+                <button type="button" class="preset-btn" data-transport="250">South FL $250</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="reconCost">Reconditioning (Recon)</label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="reconCost" class="has-prefix" min="0" step="50" value="550" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="psiFee">
+                <span>PSI Fee</span>
+                <span class="toggle-inline">
+                  <input type="checkbox" id="psiEnabled" checked />
+                  <span>Include</span>
+                </span>
+              </label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="psiFee" class="has-prefix" min="0" step="5" value="195" />
+              </div>
+            </div>
+
+            <div class="field span-2">
+              <label for="simulcastFee">
+                <span>Simulcast Fee</span>
+                <span class="toggle-inline">
+                  <input type="checkbox" id="simulcastEnabled" />
+                  <span>Include</span>
+                </span>
+              </label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="simulcastFee" class="has-prefix" min="0" step="5" value="50" disabled />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Deal Pricing & Fees -->
+        <section class="card" aria-labelledby="pricingHeading">
+          <div class="card-header">
+            <h2 class="card-title" id="pricingHeading">Deal Pricing, Taxes &amp; Cash Structure</h2>
+            <span class="card-meta" id="netSellingBadge">Net Selling: $0</span>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="retailPrice">Selling / Retail Price</label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="retailPrice" class="has-prefix" min="0" step="100" value="8995" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="negotiationRoom">Negotiation Room</label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="negotiationRoom" class="has-prefix" min="0" step="50" value="500" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="docFee">Dealer Doc Fee</label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="docFee" class="has-prefix" min="0" step="25" value="750" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="taxRate">Sales Tax Rate</label>
+              <div class="input-wrap">
+                <input type="number" id="taxRate" class="has-suffix" min="0" max="20" step="0.1" value="6.5" />
+                <span class="suffix">%</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="tagTitleReg">Tag / Title / Reg Est.</label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="tagTitleReg" class="has-prefix" min="0" step="25" value="425" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="addonCost">GAP / Warranty / GPS Add-On</label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="addonCost" class="has-prefix" min="0" step="50" value="695" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="tradeAllowance">Trade-In Allowance</label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="tradeAllowance" class="has-prefix" min="0" step="100" value="0" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="tradePayoff">Trade-In Payoff</label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="tradePayoff" class="has-prefix" min="0" step="100" value="0" />
+              </div>
+            </div>
+
+            <div class="field span-2">
+              <label for="cashDown">Cash Down Payment</label>
+              <div class="input-wrap">
+                <span class="prefix">$</span>
+                <input type="number" id="cashDown" class="has-prefix" min="0" step="100" value="1800" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. BHPH Financing Terms -->
+        <section class="card" aria-labelledby="termsHeading">
+          <div class="card-header">
+            <h2 class="card-title" id="termsHeading">BHPH Financing Terms</h2>
+            <span class="card-meta" id="periodsCountBadge">78 Periods</span>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="apr">APR</label>
+              <div class="input-wrap">
+                <input type="number" id="apr" class="has-suffix" min="0" max="45" step="0.5" value="21.9" />
+                <span class="suffix">%</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="termMonths">Term (Months)</label>
+              <div class="input-wrap">
+                <input type="number" id="termMonths" min="3" max="84" step="1" value="18" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="frequency">Payment Frequency</label>
+              <select id="frequency">
+                <option value="weekly">Weekly (52/yr)</option>
+                <option value="biweekly" selected>Bi-Weekly (26/yr)</option>
+                <option value="semimonthly">Semi-Monthly (24/yr)</option>
+                <option value="monthly">Monthly (12/yr)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="rounding">Payment Rounding</label>
+              <select id="rounding">
+                <option value="exact">Exact (to cents)</option>
+                <option value="5" selected>Round to nearest $5</option>
+                <option value="10">Round to nearest $10</option>
+              </select>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: Live Deal Summary, Guardrails, Scenarios & Schedule -->
+      <div class="col-stack">
+        <!-- 5. Live Deal Summary & Gross Profit -->
+        <section class="card" aria-labelledby="summaryHeading">
+          <div class="card-header">
+            <h2 class="card-title" id="summaryHeading">Deal Summary &amp; Gross Profit</h2>
+            <span class="card-meta" id="frequencyLabelBadge">Bi-Weekly</span>
+          </div>
+
+          <!-- Guardrail / Cap Badges -->
+          <div class="guardrails">
+            <div class="badge-box" id="targetProfitBadge">
+              <div class="badge-label">Front-End Target ($1,800 Min)</div>
+              <div class="badge-value" id="targetProfitText">$0</div>
+              <div class="badge-sub" id="targetProfitSub">Checking front-end gross</div>
+            </div>
+
+            <div class="badge-box" id="acvCapBadge">
+              <div class="badge-label">Sub-$6,500 Cash Car ACV Cap</div>
+              <div class="badge-value" id="acvCapText">$4,300 Cap</div>
+              <div class="badge-sub" id="acvCapSub">Evaluating All-In ACV</div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi highlight">
+              <div class="kpi-title">Periodic Payment</div>
+              <div class="kpi-val" id="kpiPayment">$0.00</div>
+              <div class="kpi-note" id="kpiPaymentNote">Rounded per schedule</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-title">Amount Financed</div>
+              <div class="kpi-val" id="kpiFinanced">$0.00</div>
+              <div class="kpi-note">Net price + tax + tag + add-on - equity - down</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-title">Total Payments</div>
+              <div class="kpi-val" id="kpiTotalPayments">$0.00</div>
+              <div class="kpi-note" id="kpiTotalPaymentsNote">Principal + finance charge</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-title">Total Finance Charge</div>
+              <div class="kpi-val" id="kpiFinanceCharge">$0.00</div>
+              <div class="kpi-note">Interest over full term</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-title">Effective Cash Upfront</div>
+              <div class="kpi-val" id="kpiCashUpfront">$0.00</div>
+              <div class="kpi-note">Cash down + net trade equity</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-title">Break-Even Months</div>
+              <div class="kpi-val" id="kpiBreakEven">0.0 mo</div>
+              <div class="kpi-note">(All-In ACV - Cash Collected) / Pmt</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-title">Front-End Gross</div>
+              <div class="kpi-val" id="kpiFrontGross">$0.00</div>
+              <div class="kpi-note">(Retail - Neg) + Doc - All-In ACV</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-title">Total Deal Gross</div>
+              <div class="kpi-val" id="kpiTotalGross">$0.00</div>
+              <div class="kpi-note">Front-End + Finance Charge - Add-On</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6a. Quick Scenario Comparison Strip -->
+        <section class="card scenario-card-section" aria-labelledby="scenariosHeading">
+          <div class="card-header">
+            <h2 class="card-title" id="scenariosHeading">Quick Scenario Comparison</h2>
+            <span class="card-meta">Click Apply to Test</span>
+          </div>
+
+          <div class="scenario-grid" id="scenarioGrid"></div>
+        </section>
+
+        <!-- 6b. Interactive Amortization / Payment Schedule Preview -->
+        <section class="card" aria-labelledby="scheduleHeading">
+          <div class="card-header">
+            <h2 class="card-title" id="scheduleHeading">Payment Schedule Preview</h2>
+            <button type="button" class="ghost" id="toggleFullScheduleBtn">Show Full Schedule</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Payment</th>
+                  <th>Principal</th>
+                  <th>Interest</th>
+                  <th>Balance</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Default desk configuration for Sky Lake Motors LLC
+      const DEFAULTS = {
+        vehicleLabel: "",
+        hammerPrice: 3200,
+        auctionFee: 425,
+        transportFee: 125,
+        reconCost: 550,
+        psiEnabled: true,
+        psiFee: 195,
+        simulcastEnabled: false,
+        simulcastFee: 50,
+        retailPrice: 8995,
+        negotiationRoom: 500,
+        docFee: 750,
+        taxRate: 6.5,
+        tagTitleReg: 425,
+        addonCost: 695,
+        tradeAllowance: 0,
+        tradePayoff: 0,
+        cashDown: 1800,
+        apr: 21.9,
+        termMonths: 18,
+        frequency: "biweekly",
+        rounding: "5"
+      };
+
+      const FREQ_CONFIG = {
+        weekly: { label: "Weekly", perYear: 52, unit: "wk" },
+        biweekly: { label: "Bi-Weekly", perYear: 26, unit: "bi-wk" },
+        semimonthly: { label: "Semi-Monthly", perYear: 24, unit: "semi-mo" },
+        monthly: { label: "Monthly", perYear: 12, unit: "mo" }
+      };
+
+      let showFullSchedule = false;
+
+      // DOM helpers
+      const $ = (id) => document.getElementById(id);
+
+      function num(id) {
+        const v = parseFloat($(id).value);
+        return Number.isFinite(v) ? Math.max(0, v) : 0;
+      }
+
+      function fmtMoney(val, cents = true) {
+        const sign = val < 0 ? "-" : "";
+        const abs = Math.abs(val);
+        return sign + "$" + abs.toLocaleString("en-US", {
+          minimumFractionDigits: cents ? 2 : 0,
+          maximumFractionDigits: cents ? 2 : 0
+        });
+      }
+
+      function roundPayment(amount, mode) {
+        if (amount <= 0) return 0;
+        if (mode === "5") return Math.round(amount / 5) * 5;
+        if (mode === "10") return Math.round(amount / 10) * 10;
+        return Math.round(amount * 100) / 100;
+      }
+
+      function readInputs() {
+        return {
+          vehicleLabel: $("vehicleLabel").value.trim(),
+          hammerPrice: num("hammerPrice"),
+          auctionFee: num("auctionFee"),
+          transportFee: num("transportFee"),
+          reconCost: num("reconCost"),
+          psiEnabled: $("psiEnabled").checked,
+          psiFee: $("psiEnabled").checked ? num("psiFee") : 0,
+          simulcastEnabled: $("simulcastEnabled").checked,
+          simulcastFee: $("simulcastEnabled").checked ? num("simulcastFee") : 0,
+          retailPrice: num("retailPrice"),
+          negotiationRoom: num("negotiationRoom"),
+          docFee: num("docFee"),
+          taxRate: num("taxRate"),
+          tagTitleReg: num("tagTitleReg"),
+          addonCost: num("addonCost"),
+          tradeAllowance: num("tradeAllowance"),
+          tradePayoff: num("tradePayoff"),
+          cashDown: num("cashDown"),
+          apr: num("apr"),
+          termMonths: Math.max(1, Math.round(num("termMonths"))),
+          frequency: $("frequency").value,
+          rounding: $("rounding").value
+        };
+      }
+
+      function computeDeal(inp) {
+        const allInAcv =
+          inp.hammerPrice +
+          inp.auctionFee +
+          inp.transportFee +
+          inp.reconCost +
+          inp.psiFee +
+          inp.simulcastFee;
+
+        const netSellingPrice = Math.max(0, inp.retailPrice - inp.negotiationRoom);
+        const netTradeEquity = inp.tradeAllowance - inp.tradePayoff;
+        const effectiveCashUpfront = inp.cashDown + netTradeEquity;
+
+        // Taxable base: net selling price + doc fee - trade allowance (standard FL-style credit)
+        const taxableBase = Math.max(0, netSellingPrice + inp.docFee - inp.tradeAllowance);
+        const salesTax = taxableBase * (inp.taxRate / 100);
+
+        const amountFinanced = Math.max(
+          0,
+          netSellingPrice +
+            inp.docFee +
+            salesTax +
+            inp.tagTitleReg +
+            inp.addonCost -
+            effectiveCashUpfront
+        );
+
+        const freq = FREQ_CONFIG[inp.frequency] || FREQ_CONFIG.biweekly;
+        const periods = Math.max(1, Math.round((inp.termMonths / 12) * freq.perYear));
+        const periodicRate = (inp.apr / 100) / freq.perYear;
+
+        let rawPayment = 0;
+        if (amountFinanced > 0) {
+          if (periodicRate === 0) {
+            rawPayment = amountFinanced / periods;
+          } else {
+            const factor = Math.pow(1 + periodicRate, periods);
+            rawPayment = (amountFinanced * periodicRate * factor) / (factor - 1);
+          }
+        }
+
+        const periodicPayment = roundPayment(rawPayment, inp.rounding);
+
+        // Build amortization schedule
+        let balance = amountFinanced;
+        let totalPayments = 0;
+        let totalFinanceCharge = 0;
+        const schedule = [];
+
+        for (let i = 1; i <= periods; i++) {
+          const interest = balance * periodicRate;
+          let payment = periodicPayment;
+          let principal = payment - interest;
+
+          if (i === periods || principal >= balance) {
+            principal = balance;
+            payment = principal + interest;
+          }
+
+          balance = Math.max(0, balance - principal);
+          totalPayments += payment;
+          totalFinanceCharge += interest;
+
+          schedule.push({
+            period: i,
+            payment,
+            principal,
+            interest,
+            balance
+          });
+        }
+
+        const frontEndGross = netSellingPrice + inp.docFee - allInAcv;
+        const totalDealGross = frontEndGross + totalFinanceCharge - inp.addonCost;
+
+        // Break-even months: (All-In ACV - Cash Collected) / periodic payment, converted to months
+        const remainingAcvToRecover = Math.max(0, allInAcv - effectiveCashUpfront);
+        const periodsToBreakEven = periodicPayment > 0 ? remainingAcvToRecover / periodicPayment : 0;
+        const breakEvenMonths = periodsToBreakEven / (freq.perYear / 12);
+
+        return {
+          allInAcv,
+          netSellingPrice,
+          effectiveCashUpfront,
+          salesTax,
+          amountFinanced,
+          periods,
+          freq,
+          periodicPayment,
+          totalPayments,
+          totalFinanceCharge,
+          frontEndGross,
+          totalDealGross,
+          breakEvenMonths,
+          schedule
+        };
+      }
+
+      function renderScenarios(baseInp) {
+        const scenarios = [
+          {
+            name: "Conservative Down",
+            patch: {
+              cashDown: Math.round(baseInp.cashDown * 1.35 + 500),
+              termMonths: Math.max(12, baseInp.termMonths - 3),
+              negotiationRoom: Math.max(0, baseInp.negotiationRoom - 250)
+            }
+          },
+          {
+            name: "Standard Desk",
+            patch: {}
+          },
+          {
+            name: "Low-Payment Stretch",
+            patch: {
+              cashDown: Math.max(500, Math.round(baseInp.cashDown * 0.75)),
+              termMonths: Math.min(48, baseInp.termMonths + 6),
+              negotiationRoom: baseInp.negotiationRoom + 250
+            }
+          }
+        ];
+
+        const container = $("scenarioGrid");
+        container.innerHTML = "";
+
+        scenarios.forEach((sc) => {
+          const merged = Object.assign({}, baseInp, sc.patch);
+          const res = computeDeal(merged);
+
+          const card = document.createElement("div");
+          card.className = "scenario-card";
+          card.innerHTML = `
+            <div class="scenario-name">${sc.name}</div>
+            <div class="scenario-row"><span>Down</span><strong>${fmtMoney(merged.cashDown, false)}</strong></div>
+            <div class="scenario-row"><span>Term</span><strong>${merged.termMonths} mo</strong></div>
+            <div class="scenario-row"><span>${res.freq.label} Pmt</span><strong>${fmtMoney(res.periodicPayment)}</strong></div>
+            <div class="scenario-row"><span>Front Gross</span><strong>${fmtMoney(res.frontEndGross, false)}</strong></div>
+            <button type="button" class="apply-scenario-btn">Apply Scenario</button>
+          `;
+
+          card.querySelector(".apply-scenario-btn").addEventListener("click", () => {
+            $("cashDown").value = merged.cashDown;
+            $("termMonths").value = merged.termMonths;
+            $("negotiationRoom").value = merged.negotiationRoom;
+            update();
+          });
+
+          container.appendChild(card);
+        });
+      }
+
+      function renderSchedule(schedule) {
+        const tbody = $("scheduleBody");
+        tbody.innerHTML = "";
+
+        if (!schedule.length) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">No financed balance</td></tr>`;
+          return;
+        }
+
+        const addRow = (row) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${row.period}</td>
+            <td>${fmtMoney(row.payment)}</td>
+            <td>${fmtMoney(row.principal)}</td>
+            <td>${fmtMoney(row.interest)}</td>
+            <td>${fmtMoney(row.balance)}</td>
+          `;
+          tbody.appendChild(tr);
+        };
+
+        if (showFullSchedule || schedule.length <= 8) {
+          schedule.forEach(addRow);
+          $("toggleFullScheduleBtn").textContent = schedule.length <= 8 ? "All Periods Shown" : "Compact Preview";
+          return;
+        }
+
+        // First 6 & last 2 periods
+        schedule.slice(0, 6).forEach(addRow);
+
+        const div = document.createElement("tr");
+        div.className = "divider-row";
+        div.innerHTML = `<td colspan="5">… ${schedule.length - 8} middle periods hidden …</td>`;
+        tbody.appendChild(div);
+
+        schedule.slice(-2).forEach(addRow);
+        $("toggleFullScheduleBtn").textContent = "Show Full Schedule";
+      }
+
+      function update() {
+        const inp = readInputs();
+
+        // Sync disabled state for toggleable fees
+        $("psiFee").disabled = !inp.psiEnabled;
+        $("simulcastFee").disabled = !inp.simulcastEnabled;
+
+        const res = computeDeal(inp);
+
+        // Badges & Print Meta
+        $("allInAcvBadge").textContent = `All-In ACV: ${fmtMoney(res.allInAcv, false)}`;
+        $("netSellingBadge").textContent = `Net Selling: ${fmtMoney(res.netSellingPrice, false)}`;
+        $("periodsCountBadge").textContent = `${res.periods} Periods`;
+        $("frequencyLabelBadge").textContent = res.freq.label;
+        $("printVehicleMeta").textContent = inp.vehicleLabel
+          ? `Vehicle: ${inp.vehicleLabel} · All-In ACV: ${fmtMoney(res.allInAcv, false)}`
+          : `All-In ACV: ${fmtMoney(res.allInAcv, false)}`;
+
+        // KPIs
+        $("kpiPayment").textContent = fmtMoney(res.periodicPayment);
+        $("kpiPaymentNote").textContent = `${res.freq.label} · ${res.periods} payments`;
+        $("kpiFinanced").textContent = fmtMoney(res.amountFinanced);
+        $("kpiTotalPayments").textContent = fmtMoney(res.totalPayments);
+        $("kpiTotalPaymentsNote").textContent = `Tax est: ${fmtMoney(res.salesTax, false)}`;
+        $("kpiFinanceCharge").textContent = fmtMoney(res.totalFinanceCharge);
+        $("kpiCashUpfront").textContent = fmtMoney(res.effectiveCashUpfront);
+        $("kpiBreakEven").textContent = `${res.breakEvenMonths.toFixed(1)} mo`;
+
+        $("kpiFrontGross").textContent = fmtMoney(res.frontEndGross, false);
+        $("kpiFrontGross").className = "kpi-val " + (res.frontEndGross >= 1800 ? "text-good" : res.frontEndGross >= 1000 ? "text-warn" : "text-bad");
+
+        $("kpiTotalGross").textContent = fmtMoney(res.totalDealGross, false);
+        $("kpiTotalGross").className = "kpi-val " + (res.totalDealGross >= 3000 ? "text-good" : res.totalDealGross >= 1500 ? "text-warn" : "text-bad");
+
+        // Guardrail 1: $1,800 minimum front-end target
+        const targetBox = $("targetProfitBadge");
+        targetBox.classList.remove("good", "warn", "bad");
+        if (res.frontEndGross >= 1800) {
+          targetBox.classList.add("good");
+          $("targetProfitText").textContent = `PASS (${fmtMoney(res.frontEndGross, false)})`;
+          $("targetProfitSub").textContent = "Meets $1,800 front-end target";
+        } else if (res.frontEndGross >= 1000) {
+          targetBox.classList.add("warn");
+          $("targetProfitText").textContent = `THIN (${fmtMoney(res.frontEndGross, false)})`;
+          $("targetProfitSub").textContent = `Short by ${fmtMoney(1800 - res.frontEndGross, false)}`;
+        } else {
+          targetBox.classList.add("bad");
+          $("targetProfitText").textContent = `MISS (${fmtMoney(res.frontEndGross, false)})`;
+          $("targetProfitSub").textContent = `Short by ${fmtMoney(1800 - res.frontEndGross, false)}`;
+        }
+
+        // Guardrail 2: Sub-$6,500 cash car $4,300 ACV cap badge
+        const capBox = $("acvCapBadge");
+        capBox.classList.remove("good", "warn", "bad");
+        const isSub6500 = res.netSellingPrice < 6500;
+        if (res.allInAcv <= 4300) {
+          capBox.classList.add("good");
+          $("acvCapText").textContent = "UNDER $4,300 CAP";
+          $("acvCapSub").textContent = isSub6500 ? "Sub-$6,500 cash car ACV within cap" : "ACV within $4,300 cap";
+        } else if (isSub6500) {
+          capBox.classList.add("bad");
+          $("acvCapText").textContent = `OVER CAP (+${fmtMoney(res.allInAcv - 4300, false)})`;
+          $("acvCapSub").textContent = "Sub-$6,500 car exceeds $4,300 ACV cap";
+        } else {
+          capBox.classList.add("warn");
+          $("acvCapText").textContent = `ABOVE $4,300 (${fmtMoney(res.allInAcv, false)})`;
+          $("acvCapSub").textContent = "Retail ≥ $6,500 (verify LTV/desk)";
+        }
+
+        // Sync transport preset active state
+        document.querySelectorAll(".preset-btn[data-transport]").forEach((btn) => {
+          const val = parseFloat(btn.getAttribute("data-transport"));
+          btn.classList.toggle("active", inp.transportFee === val);
+        });
+
+        renderScenarios(inp);
+        renderSchedule(res.schedule);
+      }
+
+      function resetDefaults() {
+        $("vehicleLabel").value = DEFAULTS.vehicleLabel;
+        $("hammerPrice").value = DEFAULTS.hammerPrice;
+        $("auctionFee").value = DEFAULTS.auctionFee;
+        $("transportFee").value = DEFAULTS.transportFee;
+        $("reconCost").value = DEFAULTS.reconCost;
+        $("psiEnabled").checked = DEFAULTS.psiEnabled;
+        $("psiFee").value = DEFAULTS.psiFee;
+        $("simulcastEnabled").checked = DEFAULTS.simulcastEnabled;
+        $("simulcastFee").value = DEFAULTS.simulcastFee;
+        $("retailPrice").value = DEFAULTS.retailPrice;
+        $("negotiationRoom").value = DEFAULTS.negotiationRoom;
+        $("docFee").value = DEFAULTS.docFee;
+        $("taxRate").value = DEFAULTS.taxRate;
+        $("tagTitleReg").value = DEFAULTS.tagTitleReg;
+        $("addonCost").value = DEFAULTS.addonCost;
+        $("tradeAllowance").value = DEFAULTS.tradeAllowance;
+        $("tradePayoff").value = DEFAULTS.tradePayoff;
+        $("cashDown").value = DEFAULTS.cashDown;
+        $("apr").value = DEFAULTS.apr;
+        $("termMonths").value = DEFAULTS.termMonths;
+        $("frequency").value = DEFAULTS.frequency;
+        $("rounding").value = DEFAULTS.rounding;
+        showFullSchedule = false;
+        update();
+      }
+
+      // Wire events
+      document.querySelectorAll("input, select").forEach((el) => {
+        el.addEventListener("input", update);
+        el.addEventListener("change", update);
+      });
+
+      document.querySelectorAll(".preset-btn[data-transport]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          $("transportFee").value = btn.getAttribute("data-transport");
+          update();
+        });
+      });
+
+      $("resetBtn").addEventListener("click", resetDefaults);
+
+      $("summaryToggleBtn").addEventListener("click", () => {
+        document.body.classList.toggle("summary-mode");
+        $("summaryToggleBtn").textContent = document.body.classList.contains("summary-mode")
+          ? "Show Full Desk"
+          : "Print / Summary View";
+      });
+
+      $("printBtn").addEventListener("click", () => {
+        window.print();
+      });
+
+      $("toggleFullScheduleBtn").addEventListener("click", () => {
+        showFullSchedule = !showFullSchedule;
+        update();
+      });
+
+      // Initial render
+      update();
+    })();
+  </script>
+</body>
+</html>
