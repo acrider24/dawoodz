@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sky Lake Motors LLC — BHPH Deal Desk Calculator</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & HIGH-CONTRAST SLATE DEAL DESK THEME
+       Zero external dependencies, pure CSS + vanilla JS.
+       ========================================================================= */
+    :root {
+      --bg-canvas: #0b0f17;
+      --bg-surface: #121824;
+      --bg-surface-2: #182132;
+      --bg-input: #0d131d;
+      --border: #263248;
+      --border-strong: #3a4c6b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.14);
+      --good: #22c55e;
+      --good-dim: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-dim: rgba(245, 158, 11, 0.15);
+      --bad: #ef4444;
+      --bad-dim: rgba(239, 68, 68, 0.15);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 20px 48px;
+    }
+
+    /* Brand Header */
+    .desk-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .brand-block h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.3vw, 1.65rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .brand-block .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Tab Bar */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 6px;
+    }
+
+    .tab-btn {
+      flex: 1 1 200px;
+      min-height: 42px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tab-panel[hidden] {
+      display: none;
+    }
+
+    /* Grids */
+    .desk-grid, .reverse-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1060px) {
+      .desk-grid, .reverse-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .card-meta {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--accent);
+      background: var(--accent-dim);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    /* Buttons */
+    button {
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      padding: 9px 14px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.06s ease;
+      min-height: 40px;
+    }
+
+    button:hover:not(:disabled) {
+      background: #223049;
+      border-color: var(--accent);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #061018;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #5cc8fa;
+    }
+
+    button.ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text-secondary);
+    }
+
+    button.ghost:hover:not(:disabled) {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background: var(--bg-surface-2);
+    }
+
+    /* Form Fields */
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .field-grid, .field-grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.span-2 {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .prefix, .suffix {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .prefix { left: 11px; }
+    .suffix { right: 11px; }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      padding: 9px 11px;
+      min-height: 40px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"] {
+      font-family: var(--font-sans);
+    }
+
+    input.has-prefix { padding-left: 25px; }
+    input.has-suffix { padding-right: 30px; }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .vin-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .vin-row input {
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-family: var(--font-mono);
+    }
+
+    .vin-row button {
+      white-space: nowrap;
+    }
+
+    .vin-status {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .vin-status.good { color: var(--good); }
+    .vin-status.warn { color: var(--warn); }
+    .vin-status.bad { color: var(--bad); }
+
+    /* Screening Flag Banner */
+    .flag-banner {
+      margin-top: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-surface-2);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .flag-banner.bad {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: var(--bad-dim);
+    }
+
+    .flag-banner.warn {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: var(--warn-dim);
+    }
+
+    .flag-banner.good {
+      border-color: rgba(34, 197, 94, 0.4);
+      background: var(--good-dim);
+    }
+
+    .flag-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+    }
+
+    .flag-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Presets & Toggles */
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .preset-btn {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 5px 9px;
+      min-height: 30px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .preset-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .toggle-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .toggle-inline input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Guardrails */
+    .guardrails {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .guardrails {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .badge-box {
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .badge-box.good {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: var(--good-dim);
+    }
+
+    .badge-box.warn {
+      border-color: rgba(245, 158, 11, 0.5);
+      background: var(--warn-dim);
+    }
+
+    .badge-box.bad {
+      border-color: rgba(239, 68, 68, 0.5);
+      background: var(--bad-dim);
+    }
+
+    .badge-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .badge-value {
+      font-family: var(--font-mono);
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .badge-sub {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .kpi.span-2 {
+      grid-column: 1 / -1;
+    }
+
+    .kpi.highlight {
+      border-color: rgba(56, 189, 248, 0.5);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.12), rgba(24, 33, 50, 0.9));
+    }
+
+    .kpi-title {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-val {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .kpi-note {
+      margin-top: 2px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .text-good { color: var(--good); }
+    .text-warn { color: var(--warn); }
+    .text-bad { color: var(--bad); }
+
+    /* Scenarios */
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 780px) {
+      .scenario-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .scenario-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .scenario-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .scenario-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .scenario-row strong {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+    }
+
+    .scenario-card button {
+      margin-top: 4px;
+      min-height: 32px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+
+    /* Schedule View Toggle */
+    .schedule-controls {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .schedule-toggle-btn {
+      min-height: 32px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .schedule-toggle-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Schedule Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      text-align: right;
+      border-bottom: 1px solid rgba(38, 50, 72, 0.7);
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child {
+      text-align: center;
+    }
+
+    th {
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+    }
+
+    tr.divider-row td {
+      text-align: center;
+      color: var(--text-muted);
+      background: rgba(24, 33, 50, 0.5);
+      font-style: italic;
+    }
+
+    /* Math steps in Reverse Budget */
+    .math-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .math-step {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .math-step span { color: var(--text-secondary); }
+    .math-step strong {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    /* Print / Summary Mode */
+    .print-only-banner { display: none; }
+
+    body.summary-mode .input-col,
+    body.summary-mode .no-summary,
+    body.summary-mode .tab-bar {
+      display: none;
+    }
+
+    body.summary-mode .desk-grid {
+      grid-template-columns: 1fr;
+    }
+
+    @media print {
+      :root {
+        --bg-canvas: #ffffff;
+        --bg-surface: #ffffff;
+        --bg-surface-2: #f8fafc;
+        --bg-input: #ffffff;
+        --border: #cbd5e1;
+        --border-strong: #94a3b8;
+        --text-primary: #0f172a;
+        --text-secondary: #334155;
+        --text-muted: #475569;
+        --accent: #0369a1;
+        --accent-dim: #e0f2fe;
+        --good-dim: #dcfce7;
+        --warn-dim: #fef3c7;
+        --bad-dim: #fee2e2;
+      }
+
+      body { background: #fff; color: #0f172a; }
+      .header-actions, .preset-row, .schedule-controls, #toggleFullScheduleBtn, .tab-bar {
+        display: none !important;
+      }
+      .card, .desk-header, .kpi, .badge-box, .scenario-card {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+      .print-only-banner {
+        display: block;
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+        margin-top: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Brand Header -->
+    <header class="desk-header">
+      <div class="brand-block">
+        <h1>Sky Lake Motors LLC</h1>
+        <div class="subtitle">BHPH Deal Desk Calculator</div>
+        <div class="print-only-banner" id="printVehicleMeta"></div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="ghost" id="resetBtn">Reset Defaults</button>
+        <button type="button" id="summaryToggleBtn">Print / Summary View</button>
+        <button type="button" class="primary" id="printBtn">Print Desk Sheet</button>
+      </div>
+    </header>
+
+    <!-- Tab Bar -->
+    <nav class="tab-bar" role="tablist" aria-label="Calculator Modes">
+      <button type="button" class="tab-btn active" role="tab" id="tabDealBtn" aria-selected="true" data-tab="deal">
+        Deal Calculator
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabReverseBtn" aria-selected="false" data-tab="reverse">
+        Reverse Budget
+      </button>
+    </nav>
+
+    <!-- TAB 1: DEAL CALCULATOR -->
+    <div class="tab-panel" id="panel-deal" role="tabpanel" aria-labelledby="tabDealBtn">
+      <main class="desk-grid">
+        <!-- Left Column: Inputs -->
+        <div class="col-stack input-col">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Vehicle, VIN &amp; Acquisition (All-In ACV)</h2>
+              <span class="card-meta" id="allInAcvBadge">All-In ACV: $0</span>
+            </div>
+
+            <div class="field-grid">
+              <div class="field span-2">
+                <label for="vehicleLabel">Vehicle / Stock Notes</label>
+                <input type="text" id="vehicleLabel" placeholder="e.g. 2013 Toyota Corolla LE · 134k mi" />
+              </div>
+
+              <div class="field span-2">
+                <label for="vinInput">
+                  <span>VIN Lookup (NHTSA vPIC)</span>
+                  <span class="vin-status" id="vinStatus">Enter 17-char VIN to decode</span>
+                </label>
+                <div class="vin-row">
+                  <input
+                    type="text"
+                    id="vinInput"
+                    maxlength="17"
+                    placeholder="e.g. 2T1BURHE7DC012345"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                  <button type="button" id="decodeVinBtn">Decode VIN</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="hammerPrice">Hammer Price</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="hammerPrice" class="has-prefix" min="0" step="50" value="3200" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="auctionFee">Auction Buy Fee</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="auctionFee" class="has-prefix" min="0" step="25" value="435" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="transportFee">Transport Fee</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="transportFee" class="has-prefix" min="0" step="25" value="0" />
+                </div>
+                <div class="preset-row">
+                  <button type="button" class="preset-btn" data-transport="0">$0 Pickup</button>
+                  <button type="button" class="preset-btn" data-transport="125">$125 I-4</button>
+                  <button type="button" class="preset-btn" data-transport="250">$250 S. FL</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="reconCost">Reconditioning</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="reconCost" class="has-prefix" min="0" step="50" value="1000" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="psiFee">
+                  <span>PSI Fee</span>
+                  <span class="toggle-inline">
+                    <input type="checkbox" id="psiEnabled" checked />
+                    <span>Include</span>
+                  </span>
+                </label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="psiFee" class="has-prefix" min="0" step="5" value="195" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="simulcastFee">
+                  <span>Simulcast Fee</span>
+                  <span class="toggle-inline">
+                    <input type="checkbox" id="simulcastEnabled" checked />
+                    <span>Include</span>
+                  </span>
+                </label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="simulcastFee" class="has-prefix" min="0" step="5" value="50" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Powertrain & Inspection Screening Banner -->
+            <div class="flag-banner good" id="screeningBanner" aria-live="polite">
+              <div class="flag-title" id="screeningTitle">Powertrain &amp; Inspection Screening</div>
+              <ul class="flag-list" id="screeningList"></ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Pricing, Fees, Trade &amp; Down</h2>
+              <span class="card-meta" id="netSellingBadge">Net Selling: $0</span>
+            </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="retailPrice">Listed Retail Price</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="retailPrice" class="has-prefix" min="0" step="100" value="8995" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="negotiationRoom">Negotiation Room</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="negotiationRoom" class="has-prefix" min="0" step="50" value="500" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="docFee">Dealer Doc Fee</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="docFee" class="has-prefix" min="0" step="50" value="750" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="tradeAllowance">Trade Allowance</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="tradeAllowance" class="has-prefix" min="0" step="100" value="0" />
+                </div>
+              </div>
+
+              <div class="field span-2">
+                <label for="cashDown">Cash Down Payment</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="cashDown" class="has-prefix" min="0" step="100" value="1800" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">BHPH Loan Terms</h2>
+              <span class="card-meta" id="periodsCountBadge">0 Periods</span>
+            </div>
+
+            <div class="field-grid-3">
+              <div class="field">
+                <label for="apr">APR (%)</label>
+                <div class="input-wrap">
+                  <input type="number" id="apr" class="has-suffix" min="0" max="45" step="0.5" value="21.9" />
+                  <span class="suffix">%</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="termMonths">Term (Months)</label>
+                <input type="number" id="termMonths" min="1" max="84" step="1" value="18" />
+              </div>
+
+              <div class="field">
+                <label for="frequency">Frequency</label>
+                <select id="frequency">
+                  <option value="monthly">Monthly (12/yr)</option>
+                  <option value="biweekly" selected>Bi-Weekly (26/yr)</option>
+                  <option value="weekly">Weekly (52/yr)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Guardrails, KPIs, Scenarios, Schedule -->
+        <div class="col-stack">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">BHPH Payment Summary</h2>
+              <span class="card-meta" id="frequencyLabelBadge">Bi-Weekly</span>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi highlight">
+                <div class="kpi-title">Periodic Payment</div>
+                <div class="kpi-val" id="kpiPayment">$0.00</div>
+                <div class="kpi-note" id="kpiPaymentNote">Bi-Weekly · 0 payments</div>
+              </div>
+
+              <div class="kpi highlight">
+                <div class="kpi-title">Amount Financed</div>
+                <div class="kpi-val" id="kpiFinanced">$0.00</div>
+                <div class="kpi-note">Principal after down &amp; trade</div>
+              </div>
+
+              <div class="kpi">
+                <div class="kpi-title">Total Interest</div>
+                <div class="kpi-val" id="kpiFinanceCharge">$0.00</div>
+                <div class="kpi-note">Finance charge over term</div>
+              </div>
+
+              <div class="kpi">
+                <div class="kpi-title">Total Cost (Payments + Down)</div>
+                <div class="kpi-val" id="kpiTotalCost">$0.00</div>
+                <div class="kpi-note" id="kpiTotalCostNote">Total payments: $0.00</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card no-summary">
+            <div class="card-header">
+              <h2 class="card-title">Amortization Schedule</h2>
+              <div class="schedule-controls">
+                <button type="button" class="schedule-toggle-btn active" id="scheduleMonthlyBtn">Monthly</button>
+                <button type="button" class="schedule-toggle-btn" id="scheduleYearlyBtn">Yearly</button>
+                <button type="button" class="ghost" id="toggleFullScheduleBtn">Show Full Schedule</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead id="scheduleHead">
+                  <tr>
+                    <th>#</th>
+                    <th>Payment</th>
+                    <th>Principal</th>
+                    <th>Interest</th>
+                    <th>Balance</th>
+                  </tr>
+                </thead>
+                <tbody id="scheduleBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- TAB 2: REVERSE BUDGET -->
+    <div class="tab-panel" id="panel-reverse" role="tabpanel" aria-labelledby="tabReverseBtn" hidden>
+      <section class="reverse-grid">
+        <div class="col-stack">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Target Payment &amp; Financing Inputs</h2>
+              <span class="card-meta" id="revPeriodsBadge">0 Periods</span>
+            </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="revPayment">Target Customer Payment</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="revPayment" class="has-prefix" min="0" step="10" value="425" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="revFrequency">Payment Frequency</label>
+                <select id="revFrequency">
+                  <option value="monthly" selected>Monthly (12/yr)</option>
+                  <option value="biweekly">Bi-Weekly (26/yr)</option>
+                  <option value="weekly">Weekly (52/yr)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="revTermMonths">Term (Months)</label>
+                <input type="number" id="revTermMonths" min="1" max="84" step="1" value="18" />
+              </div>
+
+              <div class="field">
+                <label for="revApr">APR (%)</label>
+                <div class="input-wrap">
+                  <input type="number" id="revApr" class="has-suffix" min="0" max="45" step="0.5" value="21.9" />
+                  <span class="suffix">%</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="revCashDown">Est. Cash Down</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="revCashDown" class="has-prefix" min="0" step="100" value="1800" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="revTaxRate">Est. Tax Rate (%)</label>
+                <div class="input-wrap">
+                  <input type="number" id="revTaxRate" class="has-suffix" min="0" max="20" step="0.1" value="6.5" />
+                  <span class="suffix">%</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="revDocFee">Doc Fee</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="revDocFee" class="has-prefix" min="0" step="50" value="750" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="revTargetProfit">Target Net Profit</label>
+                <div class="input-wrap">
+                  <span class="prefix">$</span>
+                  <input type="number" id="revTargetProfit" class="has-prefix" min="0" step="100" value="1800" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-stack">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Reverse Budget Results</h2>
+              <button type="button" class="primary" id="sendToDealBtn">Send to Deal Calculator</button>
+            </div>
+
+            <div class="guardrails">
+              <div class="badge-box" id="revProfitGuardBox">
+                <div class="badge-label">$1,800 Profit Guardrail</div>
+                <div class="badge-value" id="revProfitGuardText">$0</div>
+                <div class="badge-sub" id="revProfitGuardSub">Evaluating implied ACV</div>
+              </div>
+
+              <div class="badge-box" id="revAcvCapBox">
+                <div class="badge-label">$4,300 ACV Cap Guardrail</div>
+                <div class="badge-value" id="revAcvCapText">$0</div>
+                <div class="badge-sub" id="revAcvCapSub">Checking max ACV</div>
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi highlight">
+                <div class="kpi-title">Present Value (Max Financed)</div>
+                <div class="kpi-val" id="revMaxPv">$0.00</div>
+                <div class="kpi-note">Handles 0% APR safely</div>
+              </div>
+
+              <div class="kpi highlight">
+                <div class="kpi-title">Max OTD</div>
+                <div class="kpi-val" id="revMaxOtd">$0.00</div>
+                <div class="kpi-note">Max PV + Est. Cash Down</div>
+              </div>
+
+              <div class="kpi">
+                <div class="kpi-title">Max Selling Price</div>
+                <div class="kpi-val" id="revMaxSelling">$0.00</div>
+                <div class="kpi-note">After tax &amp; doc fee allowance</div>
+              </div>
+
+              <div class="kpi">
+                <div class="kpi-title">Implied Max All-In ACV</div>
+                <div class="kpi-val" id="revMaxAcv">$0.00</div>
+                <div class="kpi-note">Max Selling + Doc - Target Profit</div>
+              </div>
+
+              <div class="kpi span-2">
+                <div class="kpi-title">Max Recommended Hammer Bid</div>
+                <div class="kpi-val" id="revMaxHammer">$0.00</div>
+                <div class="kpi-note">After current auction fee, transport, recon &amp; PSI</div>
+              </div>
+            </div>
+
+            <div class="math-steps" id="revMathSteps"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const FREQ_CONFIG = {
+        weekly: { label: "Weekly", perYear: 52 },
+        biweekly: { label: "Bi-Weekly", perYear: 26 },
+        monthly: { label: "Monthly", perYear: 12 }
+      };
+
+      const DEFAULTS = {
+        vehicleLabel: "",
+        vinInput: "",
+        hammerPrice: 3200,
+        auctionFee: 435,
+        transportFee: 0,
+        reconCost: 1000,
+        psiEnabled: true,
+        psiFee: 195,
+        simulcastEnabled: true,
+        simulcastFee: 50,
+        retailPrice: 8995,
+        negotiationRoom: 500,
+        docFee: 750,
+        tradeAllowance: 0,
+        cashDown: 1800,
+        taxRate: 6.5,
+        apr: 21.9,
+        termMonths: 18,
+        frequency: "biweekly"
+      };
+
+      let showFullSchedule = false;
+      let scheduleMode = "monthly"; // "monthly" | "yearly"
+      let lastDecodedVin = "";
+      let lastDecodedVehicle = { year: 0, make: "", model: "", trim: "" };
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function num(id) {
+        const el = $(id);
+        if (!el) return 0;
+        const v = parseFloat(el.value);
+        return Number.isFinite(v) ? Math.max(0, v) : 0;
+      }
+
+      function fmtMoney(val, cents = true) {
+        const safe = Number.isFinite(val) ? val : 0;
+        const sign = safe < 0 ? "-" : "";
+        const abs = Math.abs(safe);
+        return sign + "$" + abs.toLocaleString("en-US", {
+          minimumFractionDigits: cents ? 2 : 0,
+          maximumFractionDigits: cents ? 2 : 0
+        });
+      }
+
+      function setVinStatus(msg, tone) {
+        const el = $("vinStatus");
+        if (!el) return;
+        el.textContent = msg;
+        el.className = "vin-status" + (tone ? " " + tone : "");
+      }
+
+      function switchTab(tabName) {
+        const isDeal = tabName === "deal";
+        const dealBtn = $("tabDealBtn");
+        const revBtn = $("tabReverseBtn");
+        const dealPanel = $("panel-deal");
+        const revPanel = $("panel-reverse");
+
+        if (dealBtn && revBtn && dealPanel && revPanel) {
+          dealBtn.classList.toggle("active", isDeal);
+          revBtn.classList.toggle("active", !isDeal);
+          dealBtn.setAttribute("aria-selected", String(isDeal));
+          revBtn.setAttribute("aria-selected", String(!isDeal));
+          dealPanel.hidden = !isDeal;
+          revPanel.hidden = isDeal;
+        }
+      }
+
+      function evaluateScreeningFlags(labelText) {
+        const text = (labelText || "").toLowerCase();
+        const yearMatch = text.match(/\b(19\d\d|20\d\d)\b/);
+        const year = yearMatch ? parseInt(yearMatch[1], 10) : (lastDecodedVehicle.year || 0);
+        const make = text || (lastDecodedVehicle.make + " " + lastDecodedVehicle.model).toLowerCase();
+
+        const flags = [];
+        let severity = "good";
+
+        // 2012-2018 Ford Focus / Fiesta (DPS6)
+        if (year >= 2012 && year <= 2018 && make.includes("ford") && (make.includes("focus") || make.includes("fiesta"))) {
+          flags.push("EXCLUSION: 2012–2018 Ford Focus/Fiesta — DPS6 dual-clutch transmission failure risk.");
+          severity = "bad";
+        }
+
+        // 2013-2019 Nissan Sentra / Versa / Altima / Rogue (Jatco CVT)
+        if (
+          year >= 2013 &&
+          year <= 2019 &&
+          make.includes("nissan") &&
+          (make.includes("sentra") || make.includes("versa") || make.includes("altima") || make.includes("rogue"))
+        ) {
+          flags.push("EXCLUSION: 2013–2019 Nissan CVT model — Jatco CVT belt/chain wear risk.");
+          severity = "bad";
+        }
+
+        // Chevy Cruze / Equinox 1.4T / 2.4L high-mileage exclusion note
+        if (
+          make.includes("chevrolet") || make.includes("chevy")
+        ) {
+          if ((make.includes("cruze") || make.includes("equinox")) && (make.includes("1.4") || make.includes("2.4") || year > 0)) {
+            flags.push("NOTE: Chevy Cruze/Equinox (1.4T/2.4L) — verify oil consumption, timing/PCV & high-mileage exclusion.");
+            if (severity !== "bad") severity = "warn";
+          }
+        }
+
+        // Always include Florida inspection reminder
+        flags.push("INSPECTION REMINDER: Verify ice-cold A/C operation and inspect undercarriage for rust-belt corrosion.");
+
+        const banner = $("screeningBanner");
+        const title = $("screeningTitle");
+        const list = $("screeningList");
+        if (banner && title && list) {
+          banner.className = "flag-banner " + severity;
+          title.textContent =
+            severity === "bad"
+              ? "Powertrain Exclusion Flag Triggered"
+              : severity === "warn"
+                ? "Screening Caution — Review Before Bidding"
+                : "Powertrain & Inspection Screening";
+          list.innerHTML = flags.map((f) => "<li>" + f + "</li>").join("");
+        }
+      }
+
+      function readDealInputs() {
+        const psiOn = $("psiEnabled") ? $("psiEnabled").checked : true;
+        const simOn = $("simulcastEnabled") ? $("simulcastEnabled").checked : true;
+        return {
+          vehicleLabel: $("vehicleLabel") ? $("vehicleLabel").value.trim() : "",
+          hammerPrice: num("hammerPrice"),
+          auctionFee: num("auctionFee"),
+          transportFee: num("transportFee"),
+          reconCost: num("reconCost"),
+          psiEnabled: psiOn,
+          psiFee: psiOn ? num("psiFee") : 0,
+          simulcastEnabled: simOn,
+          simulcastFee: simOn ? num("simulcastFee") : 0,
+          retailPrice: num("retailPrice"),
+          negotiationRoom: num("negotiationRoom"),
+          docFee: num("docFee"),
+          tradeAllowance: num("tradeAllowance"),
+          cashDown: num("cashDown"),
+          apr: num("apr"),
+          termMonths: Math.max(1, Math.round(num("termMonths"))),
+          frequency: $("frequency") ? $("frequency").value : "biweekly"
+        };
+      }
+
+      function computeDeal(inp) {
+        const fixedAcvCosts = inp.auctionFee + inp.transportFee + inp.reconCost + inp.psiFee + inp.simulcastFee;
+        const allInAcv = inp.hammerPrice + fixedAcvCosts;
+        const netSelling = Math.max(0, inp.retailPrice - inp.negotiationRoom);
+        const taxRate = num("revTaxRate") / 100;
+        const salesTax = Math.max(0, (netSelling - inp.tradeAllowance) * taxRate);
+        const effectiveDown = inp.cashDown + inp.tradeAllowance;
+
+        const amountFinanced = Math.max(
+          0,
+          netSelling + inp.docFee + salesTax - effectiveDown
+        );
+
+        const freq = FREQ_CONFIG[inp.frequency] || FREQ_CONFIG.biweekly;
+        const periods = Math.max(1, Math.round((inp.termMonths / 12) * freq.perYear));
+        const periodicRate = (inp.apr / 100) / freq.perYear;
+
+        let periodicPayment = 0;
+        if (amountFinanced > 0) {
+          if (periodicRate === 0) {
+            periodicPayment = amountFinanced / periods;
+          } else {
+            const factor = Math.pow(1 + periodicRate, periods);
+            periodicPayment = (amountFinanced * periodicRate * factor) / (factor - 1);
+          }
+        }
+
+        let balance = amountFinanced;
+        let totalPayments = 0;
+        let totalInterest = 0;
+        const schedule = [];
+
+        for (let i = 1; i <= periods; i++) {
+          const interest = balance * periodicRate;
+          let payment = periodicPayment;
+          let principal = payment - interest;
+          if (i === periods || principal >= balance) {
+            principal = balance;
+            payment = principal + interest;
+          }
+          balance = Math.max(0, balance - principal);
+          totalPayments += payment;
+          totalInterest += interest;
+          schedule.push({ period: i, payment, principal, interest, balance });
+        }
+
+        const totalCost = totalPayments + inp.cashDown;
+
+        return {
+          allInAcv,
+          fixedAcvCosts,
+          netSelling,
+          salesTax,
+          amountFinanced,
+          freq,
+          periods,
+          periodicPayment,
+          totalPayments,
+          totalInterest,
+          totalCost,
+          schedule
+        };
+      }
+
+      function buildYearlySchedule(schedule, periodsPerYear) {
+        const safePerYear = Math.max(1, periodsPerYear || 12);
+        const yearly = [];
+        for (let i = 0; i < schedule.length; i += safePerYear) {
+          const chunk = schedule.slice(i, i + safePerYear);
+          const yearNum = Math.floor(i / safePerYear) + 1;
+          const payment = chunk.reduce((sum, r) => sum + r.payment, 0);
+          const principal = chunk.reduce((sum, r) => sum + r.principal, 0);
+          const interest = chunk.reduce((sum, r) => sum + r.interest, 0);
+          const balance = chunk[chunk.length - 1].balance;
+          yearly.push({ period: "Yr " + yearNum, payment, principal, interest, balance });
+        }
+        return yearly;
+      }
+
+      function renderSchedule(schedule, periodsPerYear) {
+        const thead = $("scheduleHead");
+        const tbody = $("scheduleBody");
+        const toggleBtn = $("toggleFullScheduleBtn");
+        const monthlyBtn = $("scheduleMonthlyBtn");
+        const yearlyBtn = $("scheduleYearlyBtn");
+        if (!tbody) return;
+
+        const isYearly = scheduleMode === "yearly";
+        if (monthlyBtn) monthlyBtn.classList.toggle("active", !isYearly);
+        if (yearlyBtn) yearlyBtn.classList.toggle("active", isYearly);
+
+        if (thead) {
+          thead.innerHTML = isYearly
+            ? "<tr><th>Year</th><th>Yearly Payment</th><th>Principal</th><th>Yearly Interest</th><th>Ending Balance</th></tr>"
+            : "<tr><th>#</th><th>Payment</th><th>Principal</th><th>Interest</th><th>Balance</th></tr>";
+        }
+
+        const rows = isYearly ? buildYearlySchedule(schedule, periodsPerYear) : schedule;
+
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">No financed balance</td></tr>';
+          if (toggleBtn) toggleBtn.textContent = "All Shown";
+          return;
+        }
+
+        const rowHtml = (r) =>
+          `<tr><td>${r.period}</td><td>${fmtMoney(r.payment)}</td><td>${fmtMoney(r.principal)}</td><td>${fmtMoney(r.interest)}</td><td>${fmtMoney(r.balance)}</td></tr>`;
+
+        if (showFullSchedule || rows.length <= 8) {
+          tbody.innerHTML = rows.map(rowHtml).join("");
+          if (toggleBtn) toggleBtn.textContent = rows.length <= 8 ? "All Shown" : "Compact View";
+          return;
+        }
+
+        const head = rows.slice(0, 6).map(rowHtml).join("");
+        const mid = `<tr class="divider-row"><td colspan="5">… ${rows.length - 8} middle ${isYearly ? "years" : "periods"} hidden …</td></tr>`;
+        const tail = rows.slice(-2).map(rowHtml).join("");
+        tbody.innerHTML = head + mid + tail;
+        if (toggleBtn) toggleBtn.textContent = "Show Full Schedule";
+      }
+
+      function updateDeal() {
+        const inp = readDealInputs();
+        if ($("psiFee")) $("psiFee").disabled = !inp.psiEnabled;
+        if ($("simulcastFee")) $("simulcastFee").disabled = !inp.simulcastEnabled;
+
+        const res = computeDeal(inp);
+
+        if ($("allInAcvBadge")) $("allInAcvBadge").textContent = "All-In ACV: " + fmtMoney(res.allInAcv, false);
+        if ($("netSellingBadge")) $("netSellingBadge").textContent = "Net Selling: " + fmtMoney(res.netSelling, false);
+        if ($("periodsCountBadge")) $("periodsCountBadge").textContent = res.periods + " Periods";
+        if ($("frequencyLabelBadge")) $("frequencyLabelBadge").textContent = res.freq.label;
+        if ($("printVehicleMeta")) {
+          $("printVehicleMeta").textContent = inp.vehicleLabel
+            ? `${inp.vehicleLabel} · All-In ACV ${fmtMoney(res.allInAcv, false)}`
+            : `All-In ACV ${fmtMoney(res.allInAcv, false)}`;
+        }
+
+        if ($("kpiPayment")) $("kpiPayment").textContent = fmtMoney(res.periodicPayment);
+        if ($("kpiPaymentNote")) $("kpiPaymentNote").textContent = `${res.freq.label} · ${res.periods} payments`;
+        if ($("kpiFinanced")) $("kpiFinanced").textContent = fmtMoney(res.amountFinanced);
+        if ($("kpiTotalCost")) $("kpiTotalCost").textContent = fmtMoney(res.totalCost);
+        if ($("kpiTotalCostNote")) {
+          $("kpiTotalCostNote").textContent = `Total payments: ${fmtMoney(res.totalPayments)} · Est. tax: ${fmtMoney(res.salesTax, false)}`;
+        }
+        if ($("kpiFinanceCharge")) $("kpiFinanceCharge").textContent = fmtMoney(res.totalInterest);
+
+        document.querySelectorAll(".preset-btn[data-transport]").forEach((btn) => {
+          btn.classList.toggle("active", inp.transportFee === parseFloat(btn.getAttribute("data-transport")));
+        });
+
+        evaluateScreeningFlags(inp.vehicleLabel);
+        renderSchedule(res.schedule, res.freq.perYear);
+      }
+
+      function computeReverse() {
+        const targetPmt = num("revPayment");
+        const freqKey = $("revFrequency") ? $("revFrequency").value : "monthly";
+        const freq = FREQ_CONFIG[freqKey] || FREQ_CONFIG.monthly;
+        const termMonths = Math.max(1, Math.round(num("revTermMonths")));
+        const apr = num("revApr");
+        const cashDown = num("revCashDown");
+        const taxRate = num("revTaxRate") / 100;
+        const docFee = num("revDocFee");
+        const targetProfit = num("revTargetProfit");
+
+        const periods = Math.max(1, Math.round((termMonths / 12) * freq.perYear));
+        const r = (apr / 100) / freq.perYear;
+
+        // Present Value (safe 0% APR handling)
+        let maxPv = 0;
+        if (targetPmt > 0) {
+          if (r === 0) {
+            maxPv = targetPmt * periods;
+          } else {
+            maxPv = targetPmt * ((1 - Math.pow(1 + r, -periods)) / r);
+          }
+        }
+
+        const maxOtd = maxPv + cashDown;
+        const maxSelling = Math.max(0, (maxOtd - docFee * (1 + taxRate)) / (1 + taxRate));
+        const impliedMaxAcv = Math.max(0, maxSelling + docFee - targetProfit);
+
+        const dealInp = readDealInputs();
+        const maxHammer = Math.max(0, impliedMaxAcv - dealInp.fixedAcvCosts);
+
+        if ($("revPeriodsBadge")) $("revPeriodsBadge").textContent = `${periods} Periods`;
+        if ($("revMaxPv")) $("revMaxPv").textContent = fmtMoney(maxPv);
+        if ($("revMaxOtd")) $("revMaxOtd").textContent = fmtMoney(maxOtd);
+        if ($("revMaxSelling")) $("revMaxSelling").textContent = fmtMoney(maxSelling);
+        if ($("revMaxAcv")) $("revMaxAcv").textContent = fmtMoney(impliedMaxAcv);
+        if ($("revMaxHammer")) $("revMaxHammer").textContent = fmtMoney(maxHammer);
+
+        const pBox = $("revProfitGuardBox");
+        if (pBox) {
+          pBox.classList.remove("good", "warn", "bad");
+          if (targetProfit >= 1500) {
+            pBox.classList.add("good");
+            $("revProfitGuardText").textContent = "TARGET " + fmtMoney(targetProfit, false);
+            $("revProfitGuardSub").textContent = "Meets $1,500+ floor";
+          } else {
+            pBox.classList.add("warn");
+            $("revProfitGuardText").textContent = "LOW " + fmtMoney(targetProfit, false);
+            $("revProfitGuardSub").textContent = "Below $1,500 floor";
+          }
+        }
+
+        const cBox = $("revAcvCapBox");
+        if (cBox) {
+          cBox.classList.remove("good", "warn", "bad");
+          if (impliedMaxAcv <= 4300) {
+            cBox.classList.add("good");
+            $("revAcvCapText").textContent = "WITHIN $4,300 CAP";
+            $("revAcvCapSub").textContent = `${fmtMoney(4300 - impliedMaxAcv, false)} headroom`;
+          } else {
+            cBox.classList.add("warn");
+            $("revAcvCapText").textContent = "ABOVE $4,300 CAP";
+            $("revAcvCapSub").textContent = `${fmtMoney(impliedMaxAcv - 4300, false)} over cap`;
+          }
+        }
+
+        if ($("revMathSteps")) {
+          $("revMathSteps").innerHTML = `
+            <div class="math-step"><span>Present Value (${periods} ${freq.label.toLowerCase()} pmts @ ${apr.toFixed(1)}%)</span><strong>${fmtMoney(maxPv)}</strong></div>
+            <div class="math-step"><span>Max OTD (PV + Cash Down)</span><strong>${fmtMoney(maxOtd)}</strong></div>
+            <div class="math-step"><span>Implied Max All-In ACV (Selling + Doc - Profit)</span><strong>${fmtMoney(impliedMaxAcv)}</strong></div>
+            <div class="math-step"><span>Fixed Acq Fees Deducted (Buy + Trans + Recon + PSI)</span><strong>${fmtMoney(dealInp.fixedAcvCosts, false)}</strong></div>
+          `;
+        }
+
+        return { maxSelling, cashDown, freqKey, termMonths, apr, docFee, targetProfit };
+      }
+
+      async function decodeVin() {
+        const input = $("vinInput");
+        const btn = $("decodeVinBtn");
+        if (!input || !btn) return;
+
+        const vin = input.value.trim().toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, "");
+        input.value = vin;
+
+        if (vin.length !== 17) {
+          setVinStatus(`VIN must be 17 characters (${vin.length}/17)`, "warn");
+          return;
+        }
+
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          setVinStatus("Offline — enter Year/Make/Model manually in Stock Notes.", "warn");
+          evaluateScreeningFlags($("vehicleLabel").value);
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Decoding...";
+        setVinStatus("Querying NHTSA vPIC...", "");
+
+        try {
+          const url = `https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${encodeURIComponent(vin)}?format=json`;
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const data = await resp.json();
+          const v = data && Array.isArray(data.Results) ? data.Results[0] : null;
+          if (!v) throw new Error("Empty response");
+
+          const year = (v.ModelYear || "").trim();
+          const make = (v.Make || "").trim();
+          const model = (v.Model || "").trim();
+          const trim = (v.Trim || "").trim();
+          const engine = (v.DisplacementL ? v.DisplacementL + "L" : "") || (v.EngineCylinders ? v.EngineCylinders + "-cyl" : "");
+          const primary = [year, make, model, trim].filter(Boolean).join(" ");
+
+          if (!primary) {
+            setVinStatus((v.ErrorText || "No VIN match found").split(";")[0], "bad");
+            return;
+          }
+
+          lastDecodedVin = vin;
+          lastDecodedVehicle = {
+            year: parseInt(year, 10) || 0,
+            make,
+            model,
+            trim
+          };
+
+          const labelEl = $("vehicleLabel");
+          if (labelEl) {
+            const current = labelEl.value.trim();
+            const pipeIdx = current.indexOf(" | ");
+            const notes = pipeIdx >= 0 ? current.slice(pipeIdx + 3).trim() : "";
+            const meta = [engine, "VIN " + vin].filter(Boolean).join(" · ");
+            labelEl.value = notes ? `${primary} (${meta}) | ${notes}` : `${primary} (${meta})`;
+          }
+
+          setVinStatus("Decoded: " + primary, "good");
+          updateDeal();
+        } catch (err) {
+          setVinStatus("Lookup unavailable (offline/CORS) — enter vehicle notes manually.", "warn");
+          evaluateScreeningFlags($("vehicleLabel").value);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Decode VIN";
+        }
+      }
+
+      function resetDefaults() {
+        $("vehicleLabel").value = DEFAULTS.vehicleLabel;
+        $("vinInput").value = DEFAULTS.vinInput;
+        lastDecodedVin = "";
+        lastDecodedVehicle = { year: 0, make: "", model: "", trim: "" };
+        setVinStatus("Enter 17-char VIN to decode", "");
+
+        $("hammerPrice").value = DEFAULTS.hammerPrice;
+        $("auctionFee").value = DEFAULTS.auctionFee;
+        $("transportFee").value = DEFAULTS.transportFee;
+        $("reconCost").value = DEFAULTS.reconCost;
+        $("psiEnabled").checked = DEFAULTS.psiEnabled;
+        $("psiFee").value = DEFAULTS.psiFee;
+        $("simulcastEnabled").checked = DEFAULTS.simulcastEnabled;
+        $("simulcastFee").value = DEFAULTS.simulcastFee;
+        $("retailPrice").value = DEFAULTS.retailPrice;
+        $("negotiationRoom").value = DEFAULTS.negotiationRoom;
+        $("docFee").value = DEFAULTS.docFee;
+        $("tradeAllowance").value = DEFAULTS.tradeAllowance;
+        $("cashDown").value = DEFAULTS.cashDown;
+        $("apr").value = DEFAULTS.apr;
+        $("termMonths").value = DEFAULTS.termMonths;
+        $("frequency").value = DEFAULTS.frequency;
+
+        $("revPayment").value = 425;
+        $("revFrequency").value = "monthly";
+        $("revTermMonths").value = 18;
+        $("revApr").value = 21.9;
+        $("revCashDown").value = 1800;
+        $("revTaxRate").value = DEFAULTS.taxRate;
+        $("revDocFee").value = 750;
+        $("revTargetProfit").value = 1800;
+
+        showFullSchedule = false;
+        scheduleMode = "monthly";
+        updateDeal();
+        computeReverse();
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        document.querySelectorAll("input, select").forEach((el) => {
+          if (el.id === "vinInput") return;
+          el.addEventListener("input", () => {
+            updateDeal();
+            computeReverse();
+          });
+          el.addEventListener("change", () => {
+            updateDeal();
+            computeReverse();
+          });
+        });
+
+        const vinInput = $("vinInput");
+        if (vinInput) {
+          vinInput.addEventListener("input", () => {
+            const cleaned = vinInput.value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, "");
+            if (cleaned !== vinInput.value) vinInput.value = cleaned;
+            if (cleaned.length === 17 && cleaned !== lastDecodedVin) {
+              decodeVin();
+            }
+          });
+          vinInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              decodeVin();
+            }
+          });
+        }
+
+        const decodeBtn = $("decodeVinBtn");
+        if (decodeBtn) decodeBtn.addEventListener("click", decodeVin);
+
+        document.querySelectorAll(".tab-btn[data-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+        });
+
+        const sendBtn = $("sendToDealBtn");
+        if (sendBtn) {
+          sendBtn.addEventListener("click", () => {
+            const rev = computeReverse();
+            $("retailPrice").value = Math.round(rev.maxSelling);
+            $("cashDown").value = Math.round(rev.cashDown);
+            $("frequency").value = rev.freqKey;
+            $("termMonths").value = rev.termMonths;
+            $("apr").value = rev.apr;
+            $("docFee").value = rev.docFee;
+            $("targetProfit").value = rev.targetProfit;
+            updateDeal();
+            switchTab("deal");
+          });
+        }
+
+        document.querySelectorAll(".preset-btn[data-transport]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            $("transportFee").value = btn.getAttribute("data-transport");
+            updateDeal();
+          });
+        });
+
+        const resetBtn = $("resetBtn");
+        if (resetBtn) resetBtn.addEventListener("click", resetDefaults);
+
+        const summaryBtn = $("summaryToggleBtn");
+        if (summaryBtn) {
+          summaryBtn.addEventListener("click", () => {
+            document.body.classList.toggle("summary-mode");
+            summaryBtn.textContent = document.body.classList.contains("summary-mode")
+              ? "Show Full Desk"
+              : "Print / Summary View";
+          });
+        }
+
+        const printBtn = $("printBtn");
+        if (printBtn) printBtn.addEventListener("click", () => window.print());
+
+        const schedBtn = $("toggleFullScheduleBtn");
+        if (schedBtn) {
+          schedBtn.addEventListener("click", () => {
+            showFullSchedule = !showFullSchedule;
+            updateDeal();
+          });
+        }
+
+        const monthlyBtn = $("scheduleMonthlyBtn");
+        if (monthlyBtn) {
+          monthlyBtn.addEventListener("click", () => {
+            scheduleMode = "monthly";
+            updateDeal();
+          });
+        }
+
+        const yearlyBtn = $("scheduleYearlyBtn");
+        if (yearlyBtn) {
+          yearlyBtn.addEventListener("click", () => {
+            scheduleMode = "yearly";
+            updateDeal();
+          });
+        }
+
+        updateDeal();
+        computeReverse();
+      });
+    })();
+  </script>
+</body>
+</html>
