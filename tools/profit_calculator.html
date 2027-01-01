@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehicle Profit Calculator</title>
+  <!-- Load Inter font for clean, legible typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Subtle numeric alignment and remove number spinners for cleaner inputs */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-medium mb-2">
+          <span>v1.0 • Auction Flipping</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          Vehicle Profit Calculator
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          Calculate all-in acquisition costs, estimated net profit, and ROI for auction vehicles.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="resetBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-slate-200 text-sm font-medium border border-slate-700 transition cursor-pointer"
+        >
+          Reset Defaults
+        </button>
+      </div>
+    </header>
+
+    <!-- Non-blocking toast / status message area -->
+    <div id="statusBanner" class="hidden mb-6 px-4 py-3 rounded-xl border text-sm font-medium transition-all" role="status"></div>
+
+    <!-- Main Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Inputs -->
+      <section class="lg:col-span-7 space-y-6">
+        <!-- Acquisition & Sale Card -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Deal Pricing
+          </h2>
+
+          <div class="space-y-4">
+            <!-- Auction Price -->
+            <div>
+              <label for="auctionPrice" class="block text-sm font-medium text-slate-300 mb-1.5">
+                Auction Price (Hammer)
+              </label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium">$</span>
+                <input
+                  id="auctionPrice"
+                  type="number"
+                  min="0"
+                  step="50"
+                  value="0"
+                  class="w-full pl-8 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition"
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
+
+            <!-- Expected Sale Price -->
+            <div>
+              <label for="salePrice" class="block text-sm font-medium text-slate-300 mb-1.5">
+                Expected Sale Price
+              </label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium">$</span>
+                <input
+                  id="salePrice"
+                  type="number"
+                  min="0"
+                  step="100"
+                  value="0"
+                  class="w-full pl-8 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition"
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
+
+            <!-- Dealer Fee -->
+            <div>
+              <label for="dealerFee" class="block text-sm font-medium text-slate-300 mb-1.5">
+                Dealer Fee
+              </label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium">$</span>
+                <input
+                  id="dealerFee"
+                  type="number"
+                  min="0"
+                  step="25"
+                  value="0"
+                  class="w-full pl-8 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition"
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Auction Fees Card -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              Auction Fees
+            </h2>
+            <span class="text-xs text-slate-400">Toggle to include/exclude</span>
+          </div>
+
+          <div class="space-y-3">
+            <!-- Auction Buy Fee ($435 default, checked) -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+              <label class="flex items-center gap-3 cursor-pointer select-none">
+                <input
+                  id="buyFeeEnabled"
+                  type="checkbox"
+                  checked
+                  class="w-5 h-5 rounded accent-emerald-500 cursor-pointer"
+                />
+                <div>
+                  <div class="text-sm font-medium text-white">Auction Buy Fee</div>
+                  <div class="text-xs text-slate-400">Default: $435</div>
+                </div>
+              </label>
+              <div class="relative w-full sm:w-36">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
+                <input
+                  id="buyFeeAmount"
+                  type="number"
+                  min="0"
+                  step="5"
+                  value="435"
+                  class="w-full pl-7 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-right text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                />
+              </div>
+            </div>
+
+            <!-- Simulcast Fee ($50 default, checked) -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+              <label class="flex items-center gap-3 cursor-pointer select-none">
+                <input
+                  id="simulcastFeeEnabled"
+                  type="checkbox"
+                  checked
+                  class="w-5 h-5 rounded accent-emerald-500 cursor-pointer"
+                />
+                <div>
+                  <div class="text-sm font-medium text-white">Simulcast Fee</div>
+                  <div class="text-xs text-slate-400">Default: $50</div>
+                </div>
+              </label>
+              <div class="relative w-full sm:w-36">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
+                <input
+                  id="simulcastFeeAmount"
+                  type="number"
+                  min="0"
+                  step="5"
+                  value="50"
+                  class="w-full pl-7 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-right text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                />
+              </div>
+            </div>
+
+            <!-- PSI Fee ($195 default, checked) -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+              <label class="flex items-center gap-3 cursor-pointer select-none">
+                <input
+                  id="psiFeeEnabled"
+                  type="checkbox"
+                  checked
+                  class="w-5 h-5 rounded accent-emerald-500 cursor-pointer"
+                />
+                <div>
+                  <div class="text-sm font-medium text-white">PSI Fee</div>
+                  <div class="text-xs text-slate-400">Post-Sale Inspection • Default: $195</div>
+                </div>
+              </label>
+              <div class="relative w-full sm:w-36">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
+                <input
+                  id="psiFeeAmount"
+                  type="number"
+                  min="0"
+                  step="5"
+                  value="195"
+                  class="w-full pl-7 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-right text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transport & Extras Card -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Transport & Optional Costs
+          </h2>
+
+          <div class="space-y-4">
+            <!-- Transport Fee (default $0) -->
+            <div>
+              <label for="transportFee" class="block text-sm font-medium text-slate-300 mb-1.5">
+                Transport Fee
+              </label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium">$</span>
+                <input
+                  id="transportFee"
+                  type="number"
+                  min="0"
+                  step="25"
+                  value="0"
+                  class="w-full pl-8 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition"
+                />
+              </div>
+            </div>
+
+            <!-- Recon / Repairs (ready for future iterations, optional) -->
+            <div>
+              <label for="reconCost" class="block text-sm font-medium text-slate-300 mb-1.5">
+                Recon / Repairs
+              </label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium">$</span>
+                <input
+                  id="reconCost"
+                  type="number"
+                  min="0"
+                  step="50"
+                  value="0"
+                  class="w-full pl-8 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- NextGear Flooring Cost (unchecked by default) -->
+          <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <label class="flex items-center gap-3 cursor-pointer select-none">
+              <input
+                id="nextGearEnabled"
+                type="checkbox"
+                class="w-5 h-5 rounded accent-emerald-500 cursor-pointer"
+              />
+              <div>
+                <div class="text-sm font-medium text-white">Flooring Cost</div>
+              </div>
+            </label>
+            <div class="relative w-full sm:w-36">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
+              <input
+                id="nextGearAmount"
+                type="number"
+                min="0"
+                step="25"
+                value="0"
+                disabled
+                class="w-full pl-7 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-right text-sm font-medium text-white opacity-40 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Summary & Breakdown -->
+      <aside class="lg:col-span-5 space-y-6 lg:sticky lg:top-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Estimated Net Profit</span>
+            <span id="roiBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">
+              0.0% ROI
+            </span>
+          </div>
+
+          <div id="netProfitDisplay" class="text-4xl sm:text-5xl font-bold tracking-tight text-white mb-6">
+            $0.00
+          </div>
+
+          <!-- Breakdown Lines -->
+          <div class="space-y-3 border-t border-slate-800 pt-4 text-sm">
+            <div class="flex justify-between text-slate-300">
+              <span>Auction Price</span>
+              <span id="summaryAuction" class="font-medium text-white">$0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-300">
+              <span>Auction Buy Fee</span>
+              <span id="summaryBuyFee" class="font-medium text-white">$435.00</span>
+            </div>
+            <div class="flex justify-between text-slate-300">
+              <span>Simulcast Fee</span>
+              <span id="summarySimulcast" class="font-medium text-white">$50.00</span>
+            </div>
+            <div class="flex justify-between text-slate-300">
+              <span>PSI Fee</span>
+              <span id="summaryPsi" class="font-medium text-white">$195.00</span>
+            </div>
+            <div class="flex justify-between text-slate-300">
+              <span>Transport Fee</span>
+              <span id="summaryTransport" class="font-medium text-white">$0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-300">
+              <span>Recon / Repairs</span>
+              <span id="summaryRecon" class="font-medium text-white">$0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-300">
+              <span>NextGear Flooring</span>
+              <span id="summaryNextGear" class="font-medium text-white">$0.00</span>
+            </div>
+
+            <div class="flex justify-between pt-3 border-t border-slate-800 text-base font-semibold">
+              <span class="text-white">Total All-In Cost</span>
+              <span id="totalCostDisplay" class="text-sky-300">$680.00</span>
+            </div>
+
+            <div class="flex justify-between text-sm text-slate-400">
+              <span>Expected Sale Price</span>
+              <span id="summarySale" class="font-medium text-slate-200">$0.00</span>
+            </div>
+            <div class="flex justify-between text-sm text-slate-400">
+              <span>Dealer Fee (Added to Sale)</span>
+              <span id="summaryDealerFee" class="font-medium text-emerald-300">$0.00</span>
+            </div>
+          </div>
+
+          <!-- Copy Summary Action -->
+          <button
+            id="copySummaryBtn"
+            type="button"
+            class="mt-6 w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-semibold text-sm transition cursor-pointer"
+          >
+            Copy Deal Summary
+          </button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Default fee constants per v1 requirements
+      const DEFAULTS = {
+        auctionPrice: 0,
+        salePrice: 0,
+        dealerFee: 0,
+        buyFeeEnabled: true,
+        buyFeeAmount: 435,
+        simulcastFeeEnabled: true,
+        simulcastFeeAmount: 50,
+        psiFeeEnabled: true,
+        psiFeeAmount: 195,
+        transportFee: 0,
+        reconCost: 0,
+        nextGearEnabled: false,
+        nextGearAmount: 0,
+      };
+
+      // Cache DOM elements
+      const els = {
+        auctionPrice: document.getElementById('auctionPrice'),
+        salePrice: document.getElementById('salePrice'),
+        dealerFee: document.getElementById('dealerFee'),
+        buyFeeEnabled: document.getElementById('buyFeeEnabled'),
+        buyFeeAmount: document.getElementById('buyFeeAmount'),
+        simulcastFeeEnabled: document.getElementById('simulcastFeeEnabled'),
+        simulcastFeeAmount: document.getElementById('simulcastFeeAmount'),
+        psiFeeEnabled: document.getElementById('psiFeeEnabled'),
+        psiFeeAmount: document.getElementById('psiFeeAmount'),
+        transportFee: document.getElementById('transportFee'),
+        reconCost: document.getElementById('reconCost'),
+        nextGearEnabled: document.getElementById('nextGearEnabled'),
+        nextGearAmount: document.getElementById('nextGearAmount'),
+
+        netProfitDisplay: document.getElementById('netProfitDisplay'),
+        roiBadge: document.getElementById('roiBadge'),
+        totalCostDisplay: document.getElementById('totalCostDisplay'),
+
+        summaryAuction: document.getElementById('summaryAuction'),
+        summaryDealerFee: document.getElementById('summaryDealerFee'),
+        summaryBuyFee: document.getElementById('summaryBuyFee'),
+        summarySimulcast: document.getElementById('summarySimulcast'),
+        summaryPsi: document.getElementById('summaryPsi'),
+        summaryTransport: document.getElementById('summaryTransport'),
+        summaryRecon: document.getElementById('summaryRecon'),
+        summaryNextGear: document.getElementById('summaryNextGear'),
+        summarySale: document.getElementById('summarySale'),
+
+        resetBtn: document.getElementById('resetBtn'),
+        copySummaryBtn: document.getElementById('copySummaryBtn'),
+        statusBanner: document.getElementById('statusBanner'),
+      };
+
+      /**
+       * Safely parse a numeric input into a non-negative number.
+       */
+      function parseNonNegative(inputEl) {
+        const val = parseFloat(inputEl.value);
+        return Number.isFinite(val) && val >= 0 ? val : 0;
+      }
+
+      /**
+       * Format currency in USD.
+       */
+      function formatUSD(amount) {
+        const sign = amount < 0 ? '-' : '';
+        return sign + '$' + Math.abs(amount).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      }
+
+      /**
+       * Show a non-blocking status banner instead of alert().
+       */
+      function showStatus(message, tone = 'info') {
+        const styles = {
+          info: 'bg-slate-800/90 border-slate-700 text-slate-200',
+          success: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200',
+        };
+        els.statusBanner.className = `mb-6 px-4 py-3 rounded-xl border text-sm font-medium transition-all ${styles[tone] || styles.info}`;
+        els.statusBanner.textContent = message;
+        els.statusBanner.classList.remove('hidden');
+
+        clearTimeout(showStatus._timer);
+        showStatus._timer = setTimeout(() => {
+          els.statusBanner.classList.add('hidden');
+        }, 2800);
+      }
+
+      /**
+       * Sync disabled visual state on fee amount inputs when unchecked.
+       */
+      function syncFeeInputStates() {
+        const pairs = [
+          [els.buyFeeEnabled, els.buyFeeAmount],
+          [els.simulcastFeeEnabled, els.simulcastFeeAmount],
+          [els.psiFeeEnabled, els.psiFeeAmount],
+          [els.nextGearEnabled, els.nextGearAmount],
+        ];
+        for (const [checkbox, input] of pairs) {
+          input.disabled = !checkbox.checked;
+          input.classList.toggle('opacity-40', !checkbox.checked);
+        }
+      }
+
+      /**
+       * Compute costs, net profit, and ROI, then update the UI.
+       */
+      function calculate() {
+        try {
+          syncFeeInputStates();
+
+          const auctionPrice = parseNonNegative(els.auctionPrice);
+          const salePrice = parseNonNegative(els.salePrice);
+          const dealerFee = parseNonNegative(els.dealerFee);
+
+          const buyFee = els.buyFeeEnabled.checked ? parseNonNegative(els.buyFeeAmount) : 0;
+          const simulcastFee = els.simulcastFeeEnabled.checked ? parseNonNegative(els.simulcastFeeAmount) : 0;
+          const psiFee = els.psiFeeEnabled.checked ? parseNonNegative(els.psiFeeAmount) : 0;
+
+          const transportFee = parseNonNegative(els.transportFee);
+          const reconCost = parseNonNegative(els.reconCost);
+          const nextGearCost = els.nextGearEnabled.checked ? parseNonNegative(els.nextGearAmount) : 0;
+          const totalCost = auctionPrice + buyFee + simulcastFee + psiFee + transportFee + reconCost + nextGearCost;
+          const totalRevenue = salePrice + dealerFee;
+          const netProfit = totalRevenue - totalCost;
+          const roi = totalCost > 0 ? (netProfit / totalCost) * 100 : 0;
+
+          // Update breakdown
+          els.summaryAuction.textContent = formatUSD(auctionPrice);
+          els.summaryDealerFee.textContent = formatUSD(dealerFee);
+          els.summaryBuyFee.textContent = formatUSD(buyFee);
+          els.summarySimulcast.textContent = formatUSD(simulcastFee);
+          els.summaryPsi.textContent = formatUSD(psiFee);
+          els.summaryTransport.textContent = formatUSD(transportFee);
+          els.summaryRecon.textContent = formatUSD(reconCost);
+          els.summaryNextGear.textContent = formatUSD(nextGearCost);
+          els.summarySale.textContent = formatUSD(salePrice);
+          els.totalCostDisplay.textContent = formatUSD(totalCost);
+
+          // Update profit & color styling
+          els.netProfitDisplay.textContent = formatUSD(netProfit);
+          els.netProfitDisplay.classList.remove('text-emerald-400', 'text-rose-400', 'text-white');
+          els.roiBadge.classList.remove(
+            'bg-emerald-500/15', 'text-emerald-300',
+            'bg-rose-500/15', 'text-rose-300',
+            'bg-slate-800', 'text-slate-300'
+          );
+
+          if (netProfit > 0) {
+            els.netProfitDisplay.classList.add('text-emerald-400');
+            els.roiBadge.classList.add('bg-emerald-500/15', 'text-emerald-300');
+          } else if (netProfit < 0) {
+            els.netProfitDisplay.classList.add('text-rose-400');
+            els.roiBadge.classList.add('bg-rose-500/15', 'text-rose-300');
+          } else {
+            els.netProfitDisplay.classList.add('text-white');
+            els.roiBadge.classList.add('bg-slate-800', 'text-slate-300');
+          }
+
+          const roiSign = roi > 0 ? '+' : '';
+          els.roiBadge.textContent = `${roiSign}${roi.toFixed(1)}% ROI`;
+        } catch (err) {
+          showStatus('Unable to calculate totals. Please check your inputs.', 'info');
+        }
+      }
+
+      /**
+       * Reset all inputs and checkboxes back to v1 defaults.
+       */
+      function resetDefaults() {
+        els.auctionPrice.value = DEFAULTS.auctionPrice;
+        els.salePrice.value = DEFAULTS.salePrice;
+        els.dealerFee.value = DEFAULTS.dealerFee;
+
+        els.buyFeeEnabled.checked = DEFAULTS.buyFeeEnabled;
+        els.buyFeeAmount.value = DEFAULTS.buyFeeAmount;
+
+        els.simulcastFeeEnabled.checked = DEFAULTS.simulcastFeeEnabled;
+        els.simulcastFeeAmount.value = DEFAULTS.simulcastFeeAmount;
+
+        els.psiFeeEnabled.checked = DEFAULTS.psiFeeEnabled;
+        els.psiFeeAmount.value = DEFAULTS.psiFeeAmount;
+
+        els.transportFee.value = DEFAULTS.transportFee;
+        els.reconCost.value = DEFAULTS.reconCost;
+        els.nextGearEnabled.checked = DEFAULTS.nextGearEnabled;
+        els.nextGearAmount.value = DEFAULTS.nextGearAmount;
+
+        calculate();
+        showStatus('Reset to default fees ($435 buy, $50 simulcast, $195 PSI, $0 transport).', 'info');
+      }
+
+      /**
+       * Copy a plain-text deal summary to clipboard using execCommand fallback.
+       */
+      function copySummary() {
+        const lines = [
+          'Vehicle Profit Summary',
+          `Auction Price: ${els.summaryAuction.textContent}`,
+          `Buy Fee: ${els.summaryBuyFee.textContent}`,
+          `Simulcast Fee: ${els.summarySimulcast.textContent}`,
+          `PSI Fee: ${els.summaryPsi.textContent}`,
+          `Transport Fee: ${els.summaryTransport.textContent}`,
+          `Recon / Repairs: ${els.summaryRecon.textContent}`,
+          `Flooring Cost: ${els.summaryNextGear.textContent}`,
+          `Total All-In Cost: ${els.totalCostDisplay.textContent}`,
+          `Expected Sale Price: ${els.summarySale.textContent}`,
+          `Dealer Fee (Added to Sale): ${els.summaryDealerFee.textContent}`,
+          `Estimated Net Profit: ${els.netProfitDisplay.textContent} (${els.roiBadge.textContent})`,
+        ].join('\n');
+
+        const textarea = document.createElement('textarea');
+        textarea.value = lines;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+
+        try {
+          document.execCommand('copy');
+          showStatus('Deal summary copied to clipboard.', 'success');
+        } catch (err) {
+          showStatus('Could not copy summary in this browser context.', 'info');
+        } finally {
+          document.body.removeChild(textarea);
+        }
+      }
+
+      // Attach listeners
+      const watchInputs = [
+        els.auctionPrice,
+        els.salePrice,
+        els.dealerFee,
+        els.buyFeeEnabled,
+        els.buyFeeAmount,
+        els.simulcastFeeEnabled,
+        els.simulcastFeeAmount,
+        els.psiFeeEnabled,
+        els.psiFeeAmount,
+        els.transportFee,
+        els.reconCost,
+        els.nextGearEnabled,
+        els.nextGearAmount,
+      ];
+
+      for (const el of watchInputs) {
+        el.addEventListener('input', calculate);
+        el.addEventListener('change', calculate);
+      }
+
+      els.resetBtn.addEventListener('click', resetDefaults);
+      els.copySummaryBtn.addEventListener('click', copySummary);
+
+      // Initial calculation on load
+      calculate();
+    })();
+  </script>
+</body>
+</html>
